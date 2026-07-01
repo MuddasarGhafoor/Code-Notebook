@@ -1,0 +1,418 @@
+---
+title: "Advanced TypeScript Types You Should Know"
+date: "2026-06-30"
+excerpt: "A deep dive into utility types, conditional types, mapped types, and template literal types to help you write safer and more expressive TypeScript code."
+coverImage: "/blogs/typescript-advanced-types.png"
+readTime: "9 min read"
+category: "TypeScript"
+author: "AI Generated"
+---
+
+# Advanced TypeScript Types You Should Know
+
+TypeScript is more than just “JavaScript with types.” Its type system is a full programming language on its own, capable of expressing complex logic at compile time. Once you move beyond basic typing, you unlock tools that make your code safer, more predictable, and far more expressive.
+
+In this guide, we’ll explore advanced TypeScript features that every serious developer should understand: utility types, conditional types, mapped types, and template literal types.
+
+---
+
+# Why Advanced Types Matter
+
+Basic types like `string`, `number`, and `boolean` are useful, but they only cover simple cases. Real-world applications often require:
+
+- Transforming existing types
+- Deriving new types from existing ones
+- Enforcing strict API contracts
+- Reducing duplication in type definitions
+- Creating reusable type utilities
+
+Advanced TypeScript types help you achieve all of this at compile time, before your code even runs.
+
+---
+
+# Utility Types
+
+TypeScript provides built-in utility types that help transform existing types.
+
+---
+
+## Partial\<T>
+
+Makes all properties optional.
+
+```ts
+interface User {
+  id: number;
+  name: string;
+  email: string;
+}
+
+type PartialUser = Partial<User>;
+```
+
+Result:
+
+```ts
+{
+  id?: number;
+  name?: string;
+  email?: string;
+}
+```
+
+### Use case:
+Useful when updating objects partially, such as PATCH requests.
+
+---
+
+## Required\<T>
+
+Makes all optional properties required.
+
+```ts
+type RequiredUser = Required<User>;
+```
+
+### Use case:
+Ensuring complete objects before saving to database.
+
+---
+
+## Readonly\<T>
+
+Prevents modification of properties.
+
+```ts
+type ReadonlyUser = Readonly<User>;
+```
+
+### Use case:
+Immutable state, configuration objects, constants.
+
+---
+
+## Pick\<T, K>
+
+Selects specific properties from a type.
+
+```ts
+type UserPreview = Pick<User, "id" | "name">;
+```
+
+### Use case:
+Creating lightweight versions of large models.
+
+---
+
+## Omit\<T, K>
+
+Removes specific properties from a type.
+
+```ts
+type UserWithoutEmail = Omit<User, "email">;
+```
+
+### Use case:
+Hiding sensitive fields like passwords or tokens.
+
+---
+
+# Conditional Types
+
+Conditional types allow you to define logic inside types.
+
+They follow this pattern:
+
+```ts
+T extends U ? X : Y
+```
+
+---
+
+## Basic Example
+
+```ts
+type IsString<T> = T extends string ? true : false;
+```
+
+Usage:
+
+```ts
+type A = IsString<string>; // true
+type B = IsString<number>; // false
+```
+
+---
+
+## Type Mapping Based on Conditions
+
+```ts
+type StringOrNumber<T> =
+  T extends string ? string : number;
+```
+
+Usage:
+
+```ts
+type A = StringOrNumber<string>; // string
+type B = StringOrNumber<boolean>; // number
+```
+
+---
+
+## Practical Use Case: API Response Handling
+
+```ts
+type ApiResponse<T> =
+  T extends { error: true }
+    ? { message: string }
+    : { data: T };
+```
+
+This allows strongly typed API responses based on conditions.
+
+---
+
+# Mapped Types
+
+Mapped types allow you to transform every property of a type.
+
+---
+
+## Basic Mapped Type
+
+```ts
+type MakeOptional<T> = {
+  [P in keyof T]?: T[P];
+};
+```
+
+This makes every property optional.
+
+---
+
+## Make All Properties Readonly
+
+```ts
+type MakeReadonly<T> = {
+  readonly [P in keyof T]: T[P];
+};
+```
+
+---
+
+## Remove Optionality
+
+You can also remove modifiers using `-?`:
+
+```ts
+type MakeRequired<T> = {
+  [P in keyof T]-?: T[P];
+};
+```
+
+---
+
+## Practical Use Case
+
+Transform API models:
+
+```ts
+type DbModel<T> = {
+  [P in keyof T]: T[P] | null;
+};
+```
+
+This is useful when working with incomplete database rows.
+
+---
+
+# Template Literal Types
+
+Template literal types allow string manipulation at the type level.
+
+---
+
+## Basic Example
+
+```ts
+type EventName = `on${Capitalize<string>}`;
+```
+
+This represents strings like:
+
+```text
+onClick
+onSubmit
+onChange
+```
+
+---
+
+## Event System Example
+
+```ts
+type EventType = "click" | "hover";
+
+type HandlerName = `handle${Capitalize<EventType>}`;
+```
+
+Result:
+
+```ts
+handleClick
+handleHover
+```
+
+---
+
+## API Route Generation
+
+```ts
+type HttpMethod = "get" | "post";
+
+type Route = `/api/${HttpMethod}`;
+```
+
+Result:
+
+```text
+/api/get
+/api/post
+```
+
+---
+
+## Advanced Combination
+
+Template literal types can be combined with unions:
+
+```ts
+type Page = "home" | "about" | "contact";
+
+type Route = `/${Page}`;
+```
+
+Result:
+
+```text
+/home
+/about
+/contact
+```
+
+---
+
+# Key Type Patterns in Real Applications
+
+## 1. API Models
+
+```ts
+type ApiResult<T> = {
+  data: T;
+  error?: string;
+};
+```
+
+---
+
+## 2. Form Handling
+
+```ts
+type FormFields<T> = {
+  [K in keyof T]: string;
+};
+```
+
+---
+
+## 3. State Management
+
+```ts
+type State<T> = {
+  loading: boolean;
+  data: T | null;
+  error: string | null;
+};
+```
+
+---
+
+# Combining Advanced Types
+
+The real power comes when combining multiple techniques.
+
+Example:
+
+```ts
+type SafeApiResponse<T> =
+  T extends object
+    ? {
+        [K in keyof T]?: T[K];
+      }
+    : never;
+```
+
+This:
+
+- Uses conditional types
+- Uses mapped types
+- Creates flexible API-safe structures
+
+---
+
+# Common Mistakes
+
+### 1. Overcomplicating Types
+
+Not every type needs to be generic or advanced.
+
+---
+
+### 2. Misusing Conditional Types
+
+Overusing conditional logic can make types hard to read.
+
+---
+
+### 3. Ignoring Readability
+
+Readable types are better than clever types.
+
+---
+
+### 4. Not Leveraging Built-in Utilities
+
+Many developers reinvent `Partial`, `Pick`, etc., unnecessarily.
+
+---
+
+# Best Practices
+
+- Prefer built-in utility types first
+- Use mapped types for transformation logic
+- Use conditional types sparingly
+- Keep type definitions readable
+- Document complex types
+- Break large types into smaller pieces
+
+---
+
+# Why This Matters in 2026
+
+Modern frameworks like Next.js, NestJS, and tRPC rely heavily on TypeScript’s type system. Advanced types enable:
+
+- End-to-end type safety
+- Better API design
+- Safer refactoring
+- Reduced runtime bugs
+- Stronger developer experience
+
+---
+
+# Conclusion
+
+Advanced TypeScript types unlock the full power of the language’s type system. Utility types help you reuse and transform existing structures, conditional types introduce logic, mapped types enable large-scale transformations, and template literal types bring string-level intelligence into your codebase.
+
+Mastering these concepts allows you to build more robust, scalable, and maintainable applications—especially in modern full-stack TypeScript ecosystems where type safety is critical.
+```

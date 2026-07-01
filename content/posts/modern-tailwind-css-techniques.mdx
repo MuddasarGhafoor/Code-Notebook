@@ -1,0 +1,425 @@
+---
+title: "Modern Tailwind CSS Techniques for Production Apps"
+date: "2026-06-20"
+excerpt: "Advanced Tailwind CSS techniques and patterns for building production-ready, maintainable applications."
+coverImage: "/blogs/modern-tailwind-css-techniques.png"
+readTime: "13 min read"
+category: "CSS"
+author: "AI Generated"
+---
+
+# Modern Tailwind CSS Techniques for Production Apps
+
+Tailwind CSS has evolved significantly. This guide covers advanced techniques and patterns for building production-ready applications.
+
+## Customizing the Config
+
+### Theme Extension
+
+```javascript
+// tailwind.config.js
+module.exports = {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50: '#f0f9ff',
+          100: '#e0f2fe',
+          500: '#0ea5e9',
+          900: '#0c4a6e',
+        },
+      },
+      spacing: {
+        '72': '18rem',
+        '84': '21rem',
+        '96': '24rem',
+      },
+      fontFamily: {
+        display: ['Inter', 'system-ui', 'sans-serif'],
+      },
+    },
+  },
+}
+```
+
+### Custom Variants
+
+```javascript
+module.exports = {
+  variants: {
+    extend: {
+      backgroundColor: ['active'],
+      opacity: ['disabled'],
+      cursor: ['disabled'],
+    },
+  },
+}
+```
+
+## Component Patterns
+
+### Reusable Button Component
+
+```tsx
+interface ButtonProps {
+  variant?: 'primary' | 'secondary' | 'outline'
+  size?: 'sm' | 'md' | 'lg'
+  children: React.ReactNode
+}
+
+const variants = {
+  primary: 'bg-blue-600 text-white hover:bg-blue-700',
+  secondary: 'bg-gray-200 text-gray-800 hover:bg-gray-300',
+  outline: 'border-2 border-blue-600 text-blue-600 hover:bg-blue-50',
+}
+
+const sizes = {
+  sm: 'px-3 py-1.5 text-sm',
+  md: 'px-4 py-2 text-base',
+  lg: 'px-6 py-3 text-lg',
+}
+
+export function Button({ variant = 'primary', size = 'md', children }: ButtonProps) {
+  return (
+    <button className={`
+      ${variants[variant]}
+      ${sizes[size]}
+      rounded-lg font-medium transition-all
+      focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
+    `}>
+      {children}
+    </button>
+  )
+}
+```
+
+### Card Component
+
+```tsx
+export function Card({ children, className = '' }) {
+  return (
+    <div className={`
+      bg-white dark:bg-gray-800
+      rounded-xl shadow-lg
+      border border-gray-200 dark:border-gray-700
+      p-6
+      ${className}
+    `}>
+      {children}
+    </div>
+  )
+}
+```
+
+## Responsive Design
+
+### Mobile-First Approach
+
+```tsx
+<div className="
+  grid grid-cols-1
+  sm:grid-cols-2
+  md:grid-cols-3
+  lg:grid-cols-4
+  gap-4
+">
+  {items.map(item => <Item key={item.id} {...item} />)}
+</div>
+```
+
+### Container Queries (Tailwind v3+)
+
+```css
+@layer utilities {
+  @container (min-width: 500px) {
+    .card-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+}
+```
+
+## Animation Techniques
+
+### Custom Animations
+
+```javascript
+// tailwind.config.js
+module.exports = {
+  theme: {
+    extend: {
+      keyframes: {
+        'fade-in': {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        'slide-up': {
+          '0%': { transform: 'translateY(20px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
+        },
+        'pulse-soft': {
+          '0%, 100%': { transform: 'scale(1)' },
+          '50%': { transform: 'scale(1.05)' },
+        },
+      },
+      animation: {
+        'fade-in': 'fade-in 0.5s ease-out',
+        'slide-up': 'slide-up 0.5s ease-out',
+        'pulse-soft': 'pulse-soft 2s ease-in-out infinite',
+      },
+    },
+  },
+}
+```
+
+### Usage
+
+```tsx
+<div className="animate-slide-up">
+  <h1>Hello World</h1>
+</div>
+
+<div className="animate-pulse-soft">
+  <Button>Pulsing Button</Button>
+</div>
+```
+
+## Performance Optimization
+
+### Purge Configuration
+
+```javascript
+// tailwind.config.js
+module.exports = {
+  content: [
+    './app/**/*.{js,ts,jsx,tsx,mdx}',
+    './components/**/*.{js,ts,jsx,tsx,mdx}',
+    './lib/**/*.{js,ts,jsx,tsx}',
+  ],
+  safelist: [
+    'bg-blue-500',
+    'text-red-500',
+    'border-green-500',
+  ],
+}
+```
+
+### JIT Mode (Always On in v3+)
+
+Tailwind v3 uses JIT by default, which means:
+
+- Smaller CSS bundles
+- No need to purge manually
+- Dynamic classes work
+
+### Dynamic Class Names
+
+```tsx
+// Bad - Avoid string concatenation
+<div className={`text-${color}-500`} />
+
+// Good - Use conditional classes
+<div className={`
+  ${color === 'blue' ? 'text-blue-500' : ''}
+  ${color === 'red' ? 'text-red-500' : ''}
+`} />
+
+// Best - Use safe list or object syntax
+const colors = {
+  blue: 'text-blue-500',
+  red: 'text-red-500',
+  green: 'text-green-500',
+}
+<div className={colors[color]} />
+```
+
+## Dark Mode
+
+### Setup
+
+```javascript
+// tailwind.config.js
+module.exports = {
+  darkMode: 'class',
+  // ...
+}
+```
+
+### Usage
+
+```tsx
+<div className="bg-white dark:bg-gray-900">
+  <h1 className="text-gray-900 dark:text-white">
+    Hello Dark Mode
+  </h1>
+  <p className="text-gray-600 dark:text-gray-300">
+    This text adapts to the theme
+  </p>
+</div>
+```
+
+### Toggle Component
+
+```tsx
+'use client'
+
+import { useState, useEffect } from 'react'
+import { Sun, Moon } from 'lucide-react'
+
+export function ThemeToggle() {
+  const [isDark, setIsDark] = useState(false)
+
+  useEffect(() => {
+    const dark = localStorage.getItem('theme') === 'dark'
+    setIsDark(dark)
+    document.documentElement.classList.toggle('dark', dark)
+  }, [])
+
+  const toggle = () => {
+    const newDark = !isDark
+    setIsDark(newDark)
+    localStorage.setItem('theme', newDark ? 'dark' : 'light')
+    document.documentElement.classList.toggle('dark', newDark)
+  }
+
+  return (
+    <button
+      onClick={toggle}
+      className="p-2 rounded-full bg-gray-200 dark:bg-gray-700"
+    >
+      {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+    </button>
+  )
+}
+```
+
+## Advanced Utilities
+
+### Creating Custom Utilities
+
+```css
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  .shadow-glow {
+    box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+  }
+  
+  .animation-delay-200 {
+    animation-delay: 200ms;
+  }
+  
+  .animation-delay-400 {
+    animation-delay: 400ms;
+  }
+}
+```
+
+### Group Utilities
+
+```tsx
+<div className="group">
+  <div className="opacity-0 group-hover:opacity-100">
+    Appears on hover
+  </div>
+</div>
+```
+
+### Peer Utilities
+
+```tsx
+<div>
+  <input type="checkbox" className="peer" />
+  <div className="hidden peer-checked:block">
+    Shown when checked
+  </div>
+</div>
+```
+
+## Real-World Examples
+
+### Navbar
+
+```tsx
+export function Navbar() {
+  return (
+    <nav className="fixed top-0 w-full bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-700">
+      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+        <Logo />
+        <div className="hidden md:flex items-center gap-6">
+          <NavLinks />
+          <ThemeToggle />
+        </div>
+        <MobileMenu />
+      </div>
+    </nav>
+  )
+}
+```
+
+### Blog Card Grid
+
+```tsx
+export function BlogGrid({ posts }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {posts.map(post => (
+        <BlogCard key={post.id} post={post} />
+      ))}
+    </div>
+  )
+}
+```
+
+## Best Practices
+
+1. **Use @apply for Repeated Patterns**
+
+```css
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors;
+  }
+  
+  .card {
+    @apply bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700;
+  }
+}
+```
+
+2. **Keep Classes Organized**
+
+```tsx
+<div className="
+  /* Layout */
+  flex flex-col items-center
+  /* Spacing */
+  p-4 mt-8
+  /* Colors */
+  bg-white dark:bg-gray-800
+  text-gray-900 dark:text-white
+  /* Borders */
+  border border-gray-200 dark:border-gray-700
+  rounded-lg
+  /* Animation */
+  transition-all duration-300
+  hover:shadow-lg
+">
+```
+
+3. **Use CSS Variables**
+
+```css
+@layer base {
+  :root {
+    --color-primary: 59, 130, 246;
+    --color-secondary: 139, 92, 246;
+  }
+}
+```
+
+## Conclusion
+
+Tailwind CSS is a powerful framework for building modern applications. By leveraging these advanced techniques, you can create maintainable, performant, and beautiful user interfaces. The key is to find the right balance between using Tailwind's utility classes and creating reusable abstractions.

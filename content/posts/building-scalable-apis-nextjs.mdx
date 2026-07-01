@@ -1,0 +1,643 @@
+---
+title: "Building Scalable APIs with Next.js 14 App Router"
+date: "2026-06-28"
+excerpt: "Learn how to build production-grade, scalable REST and GraphQL APIs using Next.js 14 App Router, modern architecture, authentication, databases, and best practices."
+coverImage: "/blogs/building-scalable-apis-nextjs.png"
+readTime: "14 min read"
+category: "Next.js"
+author: "AI Generated"
+---
+
+# Building Scalable APIs with Next.js 14 App Router
+
+For many years, developers used Next.js primarily for server-side rendering and frontend development. Today, Next.js has evolved into a **full-stack framework**, allowing developers to build complete web applications—including production-ready APIs—without relying on a separate backend server.
+
+With the introduction of the **App Router**, creating APIs has become more organized, flexible, and scalable. Whether you're building a simple CRUD application, an authentication service, or a large SaaS platform, Next.js provides the tools needed to build secure and maintainable APIs.
+
+In this article, we'll explore how to build scalable APIs using the App Router, organize your backend code, integrate databases, implement authentication, optimize performance, and follow production-ready best practices.
+
+---
+
+# Why Build APIs with Next.js?
+
+Using Next.js for both the frontend and backend offers several advantages:
+
+- One codebase for the entire application
+- Shared TypeScript types
+- Simplified deployment
+- Serverless-ready architecture
+- Built-in routing
+- Excellent developer experience
+- Easy integration with authentication providers
+- Optimized performance through caching and streaming
+
+For many applications, Next.js eliminates the need for a separate Express or NestJS server.
+
+---
+
+# Understanding Route Handlers
+
+In the App Router, APIs are created using **Route Handlers**.
+
+Instead of the old `pages/api` directory, API endpoints now live inside the `app/api` folder.
+
+Example structure:
+
+```text
+app/
+│
+├── api/
+│   ├── posts/
+│   │   └── route.ts
+│   │
+│   ├── users/
+│   │   └── route.ts
+│   │
+│   └── auth/
+│       └── route.ts
+│
+└── dashboard/
+```
+
+Each `route.ts` file represents an API endpoint.
+
+---
+
+# Creating Your First API Route
+
+A simple GET endpoint looks like this:
+
+```ts
+// app/api/posts/route.ts
+
+import { NextResponse } from "next/server";
+
+export async function GET() {
+  const posts = await getPosts();
+
+  return NextResponse.json(posts);
+}
+```
+
+When a client requests:
+
+```text
+GET /api/posts
+```
+
+the route returns a JSON response.
+
+---
+
+# Handling POST Requests
+
+Creating resources is equally straightforward.
+
+```ts
+export async function POST(request: Request) {
+  const body = await request.json();
+
+  const post = await createPost(body);
+
+  return NextResponse.json(post, {
+    status: 201
+  });
+}
+```
+
+The request body is parsed using:
+
+```ts
+await request.json()
+```
+
+making it easy to handle JSON payloads.
+
+---
+
+# Supporting Multiple HTTP Methods
+
+A single route can support multiple methods.
+
+```ts
+export async function GET() {}
+
+export async function POST() {}
+
+export async function PUT() {}
+
+export async function DELETE() {}
+
+export async function PATCH() {}
+```
+
+This keeps related logic together and simplifies API organization.
+
+---
+
+# Dynamic Route Handlers
+
+Dynamic parameters work just like page routes.
+
+Directory structure:
+
+```text
+app/
+└── api/
+    └── posts/
+        └── [id]/
+            └── route.ts
+```
+
+Example:
+
+```ts
+export async function GET(
+    request: Request,
+    { params }: {
+        params: {
+            id: string
+        }
+    }
+) {
+    const post = await getPost(params.id);
+
+    return NextResponse.json(post);
+}
+```
+
+A request to:
+
+```text
+/api/posts/42
+```
+
+automatically provides:
+
+```ts
+params.id === "42"
+```
+
+---
+
+# Organizing Your Project
+
+As your application grows, avoid placing all logic inside route handlers.
+
+A scalable project structure might look like:
+
+```text
+app/
+│
+├── api/
+│
+lib/
+│   ├── db.ts
+│   ├── auth.ts
+│   ├── validation.ts
+│
+services/
+│   ├── posts.ts
+│   ├── users.ts
+│
+repositories/
+│   ├── postRepository.ts
+│
+schemas/
+│   ├── post.ts
+│
+middleware/
+```
+
+Keep route handlers focused on handling HTTP requests while business logic lives in separate service or repository layers.
+
+---
+
+# Validating Request Data
+
+Never trust incoming user data.
+
+Using validation libraries such as **Zod** helps ensure requests contain valid input.
+
+Example:
+
+```ts
+const body = await request.json();
+
+const validated = postSchema.parse(body);
+```
+
+Validation prevents invalid data from reaching your database and provides clearer error messages to clients.
+
+---
+
+# Returning Proper Status Codes
+
+Always return appropriate HTTP status codes.
+
+| Status | Meaning |
+|---------|----------|
+| 200 | Success |
+| 201 | Resource Created |
+| 204 | No Content |
+| 400 | Bad Request |
+| 401 | Unauthorized |
+| 403 | Forbidden |
+| 404 | Not Found |
+| 409 | Conflict |
+| 500 | Internal Server Error |
+
+Example:
+
+```ts
+return NextResponse.json(
+    {
+        error: "Post not found"
+    },
+    {
+        status: 404
+    }
+);
+```
+
+Clear status codes improve API usability and debugging.
+
+---
+
+# Error Handling
+
+Wrap asynchronous operations inside `try...catch`.
+
+```ts
+export async function GET() {
+    try {
+        const posts = await getPosts();
+
+        return NextResponse.json(posts);
+    } catch {
+        return NextResponse.json(
+            {
+                error: "Something went wrong"
+            },
+            {
+                status: 500
+            }
+        );
+    }
+}
+```
+
+Avoid exposing internal server details in production responses.
+
+---
+
+# Protected Routes with Middleware
+
+Middleware allows requests to be intercepted before reaching an API route.
+
+Example:
+
+```ts
+// middleware.ts
+
+import {
+    NextRequest,
+    NextResponse
+} from "next/server";
+
+export function middleware(
+    request: NextRequest
+) {
+    const token =
+        request.cookies.get("token");
+
+    if (!token) {
+        return NextResponse.redirect(
+            new URL(
+                "/login",
+                request.url
+            )
+        );
+    }
+}
+```
+
+Middleware is commonly used for:
+
+- Authentication
+- Authorization
+- Redirects
+- Localization
+- Logging
+- Security checks
+
+---
+
+# Authentication
+
+Modern applications often use:
+
+- JWT tokens
+- Session cookies
+- OAuth providers
+- Authentication libraries
+
+Protected endpoints typically follow this pattern:
+
+```text
+Request
+
+↓
+
+Verify Token
+
+↓
+
+Load User
+
+↓
+
+Check Permissions
+
+↓
+
+Perform Action
+
+↓
+
+Return Response
+```
+
+Separating authentication logic into reusable utilities keeps APIs clean and consistent.
+
+---
+
+# Authorization
+
+Authentication identifies **who** the user is.
+
+Authorization determines **what** the user can do.
+
+Example:
+
+```ts
+if (user.role !== "admin") {
+    return NextResponse.json(
+        {
+            error: "Forbidden"
+        },
+        {
+            status: 403
+        }
+    );
+}
+```
+
+Role-based access control is essential for production applications.
+
+---
+
+# Rate Limiting
+
+Public APIs should prevent abuse.
+
+Common rate-limiting strategies include:
+
+- Fixed Window
+- Sliding Window
+- Token Bucket
+- Leaky Bucket
+
+Many developers use services like Upstash Redis or implement custom middleware to enforce request limits.
+
+Example workflow:
+
+```text
+Request
+
+↓
+
+Check Request Count
+
+↓
+
+Below Limit?
+
+↓
+
+Yes → Continue
+
+No → Return 429
+```
+
+This protects your application from spam and denial-of-service attacks.
+
+---
+
+# Database Integration
+
+Next.js works seamlessly with modern databases.
+
+Popular choices include:
+
+- PostgreSQL
+- MySQL
+- SQLite
+- MongoDB
+
+Common ORM options include:
+
+- Prisma
+- Drizzle ORM
+
+Backend-as-a-Service platforms such as Supabase are also widely used.
+
+Example with Prisma:
+
+```ts
+const posts =
+    await prisma.post.findMany();
+```
+
+Using an ORM simplifies querying, migrations, and type-safe database access.
+
+---
+
+# Connection Management
+
+Creating a new database connection for every request is inefficient.
+
+Instead, reuse connections.
+
+Example:
+
+```ts
+import { prisma } from "@/lib/db";
+```
+
+Maintain a single shared database client throughout the application to reduce overhead and improve performance.
+
+---
+
+# Caching
+
+Caching significantly improves API performance.
+
+Useful caching layers include:
+
+- Browser cache
+- CDN cache
+- Server cache
+- Database cache
+- Redis
+
+For frequently requested data, caching can dramatically reduce response times and database load.
+
+---
+
+# Pagination
+
+Avoid returning thousands of records at once.
+
+Instead:
+
+```text
+GET /api/posts?page=2&limit=20
+```
+
+or
+
+```text
+GET /api/posts?cursor=abc123
+```
+
+Pagination improves both performance and user experience.
+
+---
+
+# Filtering and Searching
+
+Modern APIs should support filtering.
+
+Example:
+
+```text
+/api/posts?category=nextjs
+
+/api/posts?author=john
+
+/api/posts?published=true
+```
+
+This allows clients to retrieve only the data they need.
+
+---
+
+# API Versioning
+
+As your API evolves, avoid breaking existing clients.
+
+Example:
+
+```text
+/api/v1/posts
+
+/api/v2/posts
+```
+
+Versioning enables gradual migrations and long-term compatibility.
+
+---
+
+# Building GraphQL APIs
+
+Although REST is common, Next.js also supports GraphQL.
+
+A typical GraphQL stack includes:
+
+- GraphQL schema
+- Resolvers
+- Database layer
+- Authentication
+- Data loaders
+
+GraphQL allows clients to request exactly the fields they need, reducing over-fetching and under-fetching of data.
+
+---
+
+# Logging and Monitoring
+
+Production APIs should include monitoring.
+
+Log important events such as:
+
+- Errors
+- Slow queries
+- Authentication failures
+- Rate limit violations
+- Database timeouts
+
+Monitoring tools help identify issues before they impact users.
+
+---
+
+# Security Best Practices
+
+Protect your APIs by following these guidelines:
+
+- Validate all inputs.
+- Sanitize user data.
+- Use HTTPS.
+- Protect secrets with environment variables.
+- Implement authentication and authorization.
+- Enable rate limiting.
+- Avoid exposing stack traces.
+- Prevent SQL injection by using parameterized queries or an ORM.
+- Restrict CORS where appropriate.
+
+Security should be considered from the beginning of development, not added later.
+
+---
+
+# Performance Tips
+
+For high-performance APIs:
+
+- Keep route handlers lightweight.
+- Move business logic into services.
+- Reuse database connections.
+- Cache frequently accessed data.
+- Optimize database queries.
+- Use pagination.
+- Avoid unnecessary API calls.
+- Compress large responses.
+- Profile and monitor performance regularly.
+
+Small optimizations can make a significant difference at scale.
+
+---
+
+# Best Practices
+
+To build maintainable APIs:
+
+- Organize routes logically.
+- Separate business logic from HTTP handling.
+- Validate every request.
+- Return meaningful status codes.
+- Use consistent response formats.
+- Handle errors gracefully.
+- Secure sensitive endpoints.
+- Write reusable utilities.
+- Document your API.
+- Test endpoints thoroughly before deployment.
+
+Following these practices makes your APIs easier to maintain, extend, and scale as your application grows.
+
+---
+
+# Conclusion
+
+The App Router has transformed Next.js into a powerful full-stack framework capable of supporting everything from small personal projects to enterprise-scale applications. By leveraging Route Handlers, middleware, authentication, validation, database integrations, and performance optimizations, developers can build clean, secure, and scalable APIs without maintaining a separate backend.
+
+Whether you're creating a REST API, integrating GraphQL, or building a complete SaaS platform, Next.js 14 provides the flexibility and developer experience needed to deliver production-ready backend services efficiently.
