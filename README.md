@@ -14,6 +14,7 @@ A blog for developers who want to write better code, build amazing projects and 
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
 ![Framer Motion](https://img.shields.io/badge/Framer_Motion-12-0055FF?logo=framer&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-4f46e5)](LICENSE)
 
 </div>
 
@@ -197,7 +198,9 @@ The posts are AI-generated sample articles, written to show how the blog looks a
 
 ## License
 
-This repository doesn't include a license yet, so all rights are reserved by default.
+The source code is released under the [MIT License](LICENSE). © 2026 Muddasar Ali Ghafoor.
+
+The post cover images in `public/blogs/` may include third-party artwork and are **not** covered by the license. The posts themselves are AI-generated sample content.
 
 ---
 
