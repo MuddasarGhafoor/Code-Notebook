@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     await transporter.sendMail({
       from: `"${name}" <${email}>`,
       to: process.env.EMAIL_USER,
-      subject: `Portfolio Contact Form: ${name}`,
+      subject: `Code Notebook Contact Form: ${name}`,
       text: message,
       html: `<p>${message}</p><p>From: ${name} (${email})</p>`,
     });

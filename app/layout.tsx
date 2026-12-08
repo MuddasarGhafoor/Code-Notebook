@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'Code Notebook' }],
   icons: {
     icon: '/favicon.ico',
-    apple: '/favicon.ico',
+    apple: '/apple-touch-icon.png',
   },
 }
 
